@@ -1,0 +1,9 @@
+graph_id: example-agent            # ^[a-z][a-z0-9-]{1,38}[a-z0-9]$ ; unique across the platform
+version: 0.1.0                     # semver; immutable per image
+owner: platform-team               # team name; a different owner cannot reuse this graph_id
+entrypoint: example_agent.graph:build
+description: Example triage agent — classifies a request and replies, optional approval step.
+concurrency: 4                     # max in-flight runs per pod
+run_timeout_seconds: 300
+max_attempts: 3
+default_stream_mode: [values]

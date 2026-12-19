@@ -1,0 +1,11 @@
+# kind overrides, layered on top of values.yaml by `make deploy-local`.
+image:
+  pullPolicy: IfNotPresent
+promoteOnStart: true
+logLevel: DEBUG
+database:
+  create: true
+  url: postgresql://agents:agents@postgres.agent-platform.svc.cluster.local:5432/agents?sslmode=disable
+keda:
+  minReplicas: 1
+  maxReplicas: 3
