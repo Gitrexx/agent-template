@@ -1,0 +1,20 @@
+# Values for the platform's shared charts/agent chart (platform guide §11.4), shared across envs.
+# graphId, version, image.tag and concurrency are NOT set here: the Makefile / CI pass them
+# from agent.yaml (the single source of truth).
+image:
+  repository: example-agent          # CI overrides with <registry>/<team>/example-agent
+runTimeoutSeconds: 300
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits:   {cpu: "1",  memory: 1Gi}
+env:
+  LLM_MODEL: ""                       # e.g. the internal gateway's model name
+  OPENAI_BASE_URL: ""
+secretEnv: []                         # e.g. [llm-credentials] -> provides OPENAI_API_KEY
+keda:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 5
+networkPolicy:
+  enabled: true
+  extraEgress: []                     # add LLM gateway / data source egress here
