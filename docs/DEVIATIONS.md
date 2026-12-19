@@ -1,42 +1,33 @@
 # Deviations from `TEMPLATE_GUIDE.md`
 
-## Not yet verified against the platform
+## Verification status
 
-When this template was implemented (2026-12-19), the `agent-platform` repository was still empty:
-there was no `agent-runtime` or `agent-contracts` package, no `agent-runtime-base` image and no
-`charts/agent` chart. As a result:
+The template was first written (2026-12-19) while `agent-platform` was still empty. It was then
+re-checked against the platform at commit `17d74db`.
 
-- **`uv.lock` is not committed.** uv cannot lock while the `tool.uv.sources` path dependencies
-  (`../agent-platform/packages/*`) are missing. Once the platform checkout exists next to this
-  repo, run `uv lock` and commit `uv.lock`. `ci/pipeline.sh lint` uses `uv sync --frozen`, which
-  needs the lockfile.
-- **Not run yet:** `make check`, `make run`, `make chat` / `make chat-approval`, the Docker build,
-  and milestones T3 and T4 on kind (`make image deploy-local smoke`).
-- **Assumed platform APIs.** Check these once the platform exists:
-  - `agent_contracts.spec.load_spec(path)` takes the path of `agent.yaml`.
-  - `agent_runtime.serialization.to_jsonable(state)`: "no `__type__` fallback" is taken to mean
-    that no dict in the output has a `__type__` key.
-  - `agent-runtime chat --configurable '<json>'`, used by `make chat-approval`.
-  - `agent-runtime check --sample-input` and `agent-runtime invoke --input --stream-mode`, as
-    written in the guide.
-- **Contract tests that need the platform are skipped when it is missing**
-  (`test_agent_yaml_validates_with_platform_spec`,
-  `test_final_state_serializes_with_platform_serializer`, `test_agent_runtime_check`).
-  `make check` and the Docker build call `agent-runtime check` unconditionally, so CI still fails
-  if the platform tooling is absent.
+**Verified against the real platform:**
 
-What *was* verified, with langgraph 1.3.5, langchain-core 1.9.5, langchain-openai 1.8.11 and
-langgraph-sdk 0.4.17 (no LangGraph API changes were needed):
+- `make dev-install lint test check run`: all green. All 27 tests pass; none skip.
+- `agent-runtime invoke --configurable '{"require_approval": true}' --resume ...` and
+  `agent-runtime chat --configurable ...`: the interrupt and resume flow works.
+- Returning a compiled graph from `build()` fails `make check`.
+- `helm lint` and `helm template` of `charts/agent` with `deploy/values.yaml` and
+  `deploy/values-local.yaml` both succeed.
+- The guessed APIs match the platform code: `agent_contracts.spec.load_spec(path)`, the
+  `{"__type__": ...}` fallback of `agent_runtime.serialization.to_jsonable`, and the CLI flags.
+- `uv.lock` is committed. It was generated against the sibling `../agent-platform` checkout.
 
-- `make dev-install lint test` passes, using empty stand-in packages for the two path
-  dependencies.
-- The three "breaking the contract is caught" cases in §9 make `make test` fail.
+**Earlier checks:**
+
 - `scripts/rename.py ticket-helper --owner team-a`: lint and tests pass under the new name, and a
   second run is refused.
-- `scripts/smoke.py --approval` passes against `langgraph dev` (langgraph-api 0.20.4), which
-  serves the same API as the gateway, used here in its place.
-- `ci/pipeline.sh` stages validate their env, mask secrets in the printed commands, and fail
-  non-zero.
+- `scripts/smoke.py --approval` passes against `langgraph dev` (langgraph-api 0.20.4), which was
+  used in place of the gateway.
+- `ci/pipeline.sh` stages validate their env, mask secrets, and fail non-zero.
+
+**Still not verified** (needs Docker, kind and a running platform): the Docker build, and
+milestones T3 and T4 (`make image deploy-local smoke`, or `make local`), including the smoke test
+through the real gateway.
 
 ## Intentional changes
 
